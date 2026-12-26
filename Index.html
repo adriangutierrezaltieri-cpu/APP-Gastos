@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Control de Gastos</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --green-border: #86efac;
+      --yellow-bg: #fef9c3;
+      --yellow-text: #854d0e;
+      --yellow-border: #fde047;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --red-border: #fca5a5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      padding: 18px 22px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input, button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+    }
+
+    input, select {
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.voice-btn {
+      width: 100%;
+      background: #eef2ff;
+      color: #3730a3;
+      border-color: #c7d2fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button.voice-btn.listening {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+    }
+
+    button.danger {
+      color: #991b1b;
+      border-color: #fecaca;
+      background: #fff5f5;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .card-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    .semaforo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .sem-card {
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .sem-card.green { background: var(--green-bg); color: var(--green-text); border-color: var(--green-border); }
+    .sem-card.yellow { background: var(--yellow-bg); color: var(--yellow-text); border-color: var(--yellow-border); }
+    .sem-card.red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
+
+    .sem-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .sem-sub {
+      font-size: 0.85rem;
+      opacity: 0.92;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+    }
+
+    .voice-status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      min-height: 36px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 280px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #f1f5f9;
+    }
+
+    .amount-expense { color: #b91c1c; font-weight: 700; }
+    .amount-income { color: #15803d; font-weight: 700; }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>💶 Mi Control de Gastos</h1>
+        <p>Comparativa mensual, semáforo frente a tu media y dictado por voz</p>
+      </div>
+      <div class="header-actions">
+        <select id="monthSelect" aria-label="Seleccionar mes"></select>
+        <button id="exportBtn" type="button">Exportar copia</button>
+        <button id="importTriggerBtn" type="button">Importar</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
+        <button id="resetBtn" type="button" class="danger">Empezar de cero</button>
+      </div>
+    </header>
+
+    <section class="summary-grid" id="summaryCards"></section>
+
+    <h2 style="font-size: 1.05rem; margin-bottom: 10px;">🚦 Semáforo frente a la media de meses anteriores</h2>
+    <section class="semaforo-grid" id="semaforoGrid"></section>
+
+    <section class="main-grid">
+      <div class="card">
+        <h2 style="font-size: 1.08rem; margin-bottom: 12px;">➕ Nuevo movimiento</h2>
+
+        <button type="button" id="voiceBtn" class="voice-btn">
+          🎙️ Dictar movimiento por voz
+        </button>
+        <div id="voiceStatus" class="voice-status">
+          Di algo como: "35 euros en ocio cena con amigos" o "cinco euros haciendo la compra".
+        </div>
+
+        <form id="txForm">
+          <div class="form-group">
+            <label for="txType">Tipo</label>
+            <select id="txType">
+              <option value="expense">Gasto</option>
+              <option value="income">Ingreso</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="txCategory">Concepto</label>
+            <select id="txCategory">
+              <option value="Compra">🛒 Compra</option>
+              <option value="Caprichos">✨ Caprichos</option>
+              <option value="Ocio">🎉 Ocio</option>
+              <option value="Gastos fijos">🏠 Gastos fijos</option>
+              <option value="Gastos extraordinarios">⚡ Gastos extraordinarios</option>
+              <option value="Inversiones">📈 Inversiones</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="txAmount">Importe (€)</label>
+            <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="Ej. 45.50" required />
+          </div>
+
+          <div class="form-group">
+            <label for="txDate">Fecha</label>
+            <input type="date" id="txDate" required />
+          </div>
+
+          <div class="form-group">
+            <label for="txDesc">Descripción</label>
+            <input type="text" id="txDesc" placeholder="Ej. Supermercado, luz, cine..." />
+          </div>
+
+          <button type="submit" class="primary" style="width: 100%;">Guardar movimiento</button>
+        </form>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h2 style="font-size: 1.05rem; margin-bottom: 10px;">🥧 Distribución del mes</h2>
+          <div class="chart-box">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2 style="font-size: 1.05rem; margin-bottom: 10px;">📊 Este mes vs. Media anterior</h2>
+          <div class="chart-box">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size: 1.05rem; margin-bottom: 12px;">📋 Movimientos del mes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Concepto</th>
+              <th>Descripción</th>
+              <th>Importe</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { name: "Compra", icon: "🛒", color: "#3b82f6" },
+      { name: "Caprichos", icon: "✨", color: "#ec4899" },
+      { name: "Ocio", icon: "🎉", color: "#f97316" },
+      { name: "Gastos fijos", icon: "🏠", color: "#6366f1" },
+      { name: "Gastos extraordinarios", icon: "⚡", color: "#ef4444" },
+      { name: "Inversiones", icon: "📈", color: "#10b981" }
+    ];
+
+    const STORAGE_KEY = "mi_control_gastos_v2";
+
+    const SAMPLE_DATA = [
+      { id: "1", type: "income", category: "Gastos fijos", amount: 2200, date: "2026-09-01", desc: "Nómina septiembre" },
+      { id: "2", type: "expense", category: "Compra", amount: 310, date: "2026-09-10", desc: "Supermercado" },
+      { id: "3", type: "expense", category: "Caprichos", amount: 85, date: "2026-09-14", desc: "Ropa" },
+      { id: "4", type: "expense", category: "Ocio", amount: 110, date: "2026-09-20", desc: "Cenas y cine" },
+      { id: "5", type: "expense", category: "Gastos fijos", amount: 850, date: "2026-09-05", desc: "Alquiler y suministros" },
+      { id: "6", type: "expense", category: "Gastos extraordinarios", amount: 60, date: "2026-09-18", desc: "Pequeña reparación" },
+      { id: "7", type: "expense", category: "Inversiones", amount: 250, date: "2026-09-06", desc: "Fondo indexado" },
+
+      { id: "8", type: "income", category: "Gastos fijos", amount: 2200, date: "2026-10-01", desc: "Nómina octubre" },
+      { id: "9", type: "expense", category: "Compra", amount: 340, date: "2026-10-12", desc: "Supermercado" },
+      { id: "10", type: "expense", category: "Caprichos", amount: 95, date: "2026-10-16", desc: "Café y caprichos" },
+      { id: "11", type: "expense", category: "Ocio", amount: 140, date: "2026-10-22", desc: "Salidas" },
+      { id: "12", type: "expense", category: "Gastos fijos", amount: 860, date: "2026-10-05", desc: "Alquiler y suministros" },
+      { id: "13", type: "expense", category: "Gastos extraordinarios", amount: 120, date: "2026-10-25", desc: "Dentista" },
+      { id: "14", type: "expense", category: "Inversiones", amount: 250, date: "2026-10-06", desc: "Fondo indexado" },
+
+      { id: "15", type: "income", category: "Gastos fijos", amount: 2200, date: "2026-11-01", desc: "Nómina noviembre" },
+      { id: "16", type: "expense", category: "Compra", amount: 300, date: "2026-11-11", desc: "Supermercado" },
+      { id: "17", type: "expense", category: "Caprichos", amount: 75, date: "2026-11-19", desc: "Libro y detalles" },
+      { id: "18", type: "expense", category: "Ocio", amount: 125, date: "2026-11-24", desc: "Concierto y tapas" },
+      { id: "19", type: "expense", category: "Gastos fijos", amount: 855, date: "2026-11-05", desc: "Alquiler y suministros" },
+      { id: "20", type: "expense", category: "Gastos extraordinarios", amount: 45, date: "2026-11-15", desc: "Trámite" },
+      { id: "21", type: "expense", category: "Inversiones", amount: 300, date: "2026-11-06", desc: "Fondo indexado" },
+
+      { id: "22", type: "income", category: "Gastos fijos", amount: 2300, date: "2026-12-01", desc: "Nómina diciembre" },
+      { id: "23", type: "expense", category: "Compra", amount: 190, date: "2026-12-04", desc: "Compra semanal" },
+      { id: "24", type: "expense", category: "Caprichos", amount: 120, date: "2026-12-06", desc: "Regalos y capricho" },
+      { id: "25", type: "expense", category: "Ocio", amount: 95, date: "2026-12-07", desc: "Cena con amigos" },
+      { id: "26", type: "expense", category: "Gastos fijos", amount: 800, date: "2026-12-05", desc: "Alquiler y suministros" },
+      { id: "27", type: "expense", category: "Inversiones", amount: 300, date: "2026-12-06", desc: "Aportación mensual" }
+    ];
+
+    let transactions = loadTransactions();
+    let pieChartInstance = null;
+    let barChartInstance = null;
+
+    function loadTransactions() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_DATA));
+        return [...SAMPLE_DATA];
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return [...SAMPLE_DATA];
+      }
+    }
+
+    function saveTransactions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    }
+
+    function sortNewestFirst(list) {
+      return [...list].sort((a, b) => {
+        const dateDiff = b.date.localeCompare(a.date);
+        if (dateDiff !== 0) return dateDiff;
+        const idA = Number(a.id);
+        const idB = Number(b.id);
+        if (!Number.isNaN(idA) && !Number.isNaN(idB)) return idB - idA;
+        return String(b.id).localeCompare(String(a.id));
+      });
+    }
+
+    function formatEur(val) {
+      return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(val || 0);
+    }
+
+    function getMonthsList() {
+      const set = new Set(transactions.map(t => t.date.slice(0, 7)));
+      set.add(new Date().toISOString().slice(0, 7));
+      return Array.from(set).sort();
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split("-");
+      const date = new Date(Number(y), Number(m) - 1, 1);
+      const label = date.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+
+    function getPreviousMonthsAvg(selectedMonth, categoryName) {
+      const prevMonths = getMonthsList().filter(m => m < selectedMonth);
+      if (prevMonths.length === 0) return 0;
+
+      const totalsPerMonth = prevMonths.map(m =>
+        transactions
+          .filter(t => t.type === "expense" && t.category === categoryName && t.date.startsWith(m))
+          .reduce((acc, t) => acc + Number(t.amount), 0)
+      );
+      return totalsPerMonth.reduce((a, b) => a + b, 0) / prevMonths.length;
+    }
+
+    function getSemaforoStatus(categoryName, currentVal, avgVal) {
+      if (categoryName === "Inversiones") {
+        if (avgVal === 0) return { cls: currentVal > 0 ? "green" : "yellow", text: currentVal > 0 ? "¡Invirtiendo este mes!" : "Sin media previa" };
+        const ratio = currentVal / avgVal;
+        if (ratio >= 1) return { cls: "green", text: `Objetivo cumplido (${Math.round(ratio * 100)}% de tu media)` };
+        if (ratio >= 0.7) return { cls: "yellow", text: `Vas al ${Math.round(ratio * 100)}% de tu media` };
+        return { cls: "red", text: `Por debajo de tu media (${Math.round(ratio * 100)}%)` };
+      }
+
+      if (avgVal === 0) {
+        return { cls: currentVal === 0 ? "green" : "yellow", text: "Sin media previa en meses anteriores" };
+      }
+      const ratio = currentVal / avgVal;
+      if (ratio < 0.85) return { cls: "green", text: `Bien: ${Math.round(ratio * 100)}% de tu media` };
+      if (ratio <= 1) return { cls: "yellow", text: `Cerca del límite: ${Math.round(ratio * 100)}% de tu media` };
+      const diff = currentVal - avgVal;
+      return { cls: "red", text: `Te pasas en ${formatEur(diff)} (${Math.round(ratio * 100)}% de tu media)` };
+    }
+
+    function renderAll() {
+      const months = getMonthsList();
+      const monthSelect = document.getElementById("monthSelect");
+      const currentSelected = monthSelect.value && months.includes(monthSelect.value)
+        ? monthSelect.value
+        : months[months.length - 1];
+
+      monthSelect.innerHTML = months
+        .map(m => `<option value="${m}" ${m === currentSelected ? "selected" : ""}>${formatMonthLabel(m)}</option>`)
+        .join("");
+
+      const monthTx = sortNewestFirst(transactions.filter(t => t.date.startsWith(currentSelected)));
+      const incomeTotal = monthTx.filter(t => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+      const expenseTotal = monthTx.filter(t => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+      const balance = incomeTotal - expenseTotal;
+
+      document.getElementById("summaryCards").innerHTML = `
+        <div class="card">
+          <div class="card-label">Ingresos del mes</div>
+          <div class="card-value" style="color:#15803d">${formatEur(incomeTotal)}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Salidas / Gastos del mes</div>
+          <div class="card-value" style="color:#b91c1c">${formatEur(expenseTotal)}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Balance del mes</div>
+          <div class="card-value" style="color:${balance >= 0 ? "#1e293b" : "#b91c1c"}">${formatEur(balance)}</div>
+        </div>
+      `;
+
+      const catStats = CATEGORIES.map(cat => {
+        const current = monthTx
+          .filter(t => t.type === "expense" && t.category === cat.name)
+          .reduce((a, b) => a + Number(b.amount), 0);
+        const avg = getPreviousMonthsAvg(currentSelected, cat.name);
+        const sem = getSemaforoStatus(cat.name, current, avg);
+        return { ...cat, current, avg, sem };
+      });
+
+      document.getElementById("semaforoGrid").innerHTML = catStats.map(c => `
+        <div class="sem-card ${c.sem.cls}">
+          <div class="sem-top">
+            <span>${c.icon} ${c.name}</span>
+            <span>${formatEur(c.current)}</span>
+          </div>
+          <div class="sem-sub">Media anterior: ${formatEur(c.avg)} · ${c.sem.text}</div>
+        </div>
+      `).join("");
+
+      const tbody = document.getElementById("txTableBody");
+      if (monthTx.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#64748b; text-align:center; padding:18px;">No hay movimientos en este mes.</td></tr>`;
+      } else {
+        tbody.innerHTML = monthTx.map(t => {
+          const catObj = CATEGORIES.find(c => c.name === t.category) || { icon: "📌", name: t.category };
+          return `
+            <tr>
+              <td>${t.date}</td>
+              <td><span class="badge">${catObj.icon} ${catObj.name}</span></td>
+              <td>${t.desc || "-"}</td>
+              <td class="${t.type === "income" ? "amount-income" : "amount-expense"}">
+                ${t.type === "income" ? "+" : "-"}${formatEur(t.amount)}
+              </td>
+              <td><button type="button" onclick="deleteTx('${t.id}')" title="Borrar">🗑️</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      renderCharts(catStats);
+    }
+
+    function renderCharts(catStats) {
+      const pieCtx = document.getElementById("pieChart").getContext("2d");
+      const barCtx = document.getElementById("barChart").getContext("2d");
+
+      if (pieChartInstance) pieChartInstance.destroy();
+      if (barChartInstance) barChartInstance.destroy();
+
+      pieChartInstance = new Chart(pieCtx, {
+        type: "doughnut",
+        data: {
+          labels: catStats.map(c => `${c.icon} ${c.name}`),
+          datasets: [{
+            data: catStats.map(c => c.current),
+            backgroundColor: catStats.map(c => c.color)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom" } }
+        }
+      });
+
+      barChartInstance = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: catStats.map(c => c.name),
+          datasets: [
+            {
+              label: "Este mes (€)",
+              data: catStats.map(c => c.current),
+              backgroundColor: "#4f46e5",
+              borderRadius: 6
+            },
+            {
+              label: "Media anterior (€)",
+              data: catStats.map(c => Number(c.avg.toFixed(2))),
+              backgroundColor: "#cbd5e1",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    window.deleteTx = function(id) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveTransactions();
+      renderAll();
+    };
+
+    document.getElementById("txForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const type = document.getElementById("txType").value;
+      const category = document.getElementById("txCategory").value;
+      const amount = parseFloat(document.getElementById("txAmount").value);
+      const date = document.getElementById("txDate").value;
+      const desc = document.getElementById("txDesc").value.trim();
+
+      if (!amount || amount <= 0 || !date) return;
+
+      transactions.unshift({
+        id: String(Date.now()),
+        type,
+        category,
+        amount,
+        date,
+        desc
+      });
+
+      saveTransactions();
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txDesc").value = "";
+      renderAll();
+    });
+
+    document.getElementById("monthSelect").addEventListener("change", renderAll);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("¿Seguro que quieres borrar todos los movimientos y empezar desde cero?")) {
+        transactions = [];
+        saveTransactions();
+        renderAll();
+      }
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(transactions, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "copia-gastos.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importTriggerBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            transactions = sortNewestFirst(parsed);
+            saveTransactions();
+            renderAll();
+          }
+        } catch {
+          alert("El archivo seleccionado no es una copia válida.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voiceBtn = document.getElementById("voiceBtn");
+    const voiceStatus = document.getElementById("voiceStatus");
+
+    if (!SpeechRecognition) {
+      voiceBtn.disabled = true;
+      voiceStatus.textContent = "Tu navegador no soporta dictado por voz aquí; prueba con Google Chrome.";
+    } else {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "es-ES";
+      recognition.interimResults = false;
+
+      voiceBtn.addEventListener("click", () => {
+        voiceBtn.classList.add("listening");
+        voiceBtn.textContent = "🔴 Escuchando... habla ahora";
+        recognition.start();
+      });
+
+      recognition.onresult = event => {
+        const transcript = event.results[0][0].transcript;
+        voiceStatus.textContent = `Escuchado: "${transcript}"`;
+        parseVoiceTranscript(transcript);
+      };
+
+      recognition.onerror = () => {
+        voiceStatus.textContent = "No pude escucharte bien. Revisa los permisos del micrófono.";
+      };
+
+      recognition.onend = () => {
+        voiceBtn.classList.remove("listening");
+        voiceBtn.innerHTML = "🎙️ Dictar movimiento por voz";
+      };
+    }
+
+    function extractSpanishAmount(lower) {
+      // 1) Prioriza números en dígitos (ej. 45,50 o 10 €)
+      const digitMatch = lower.match(/(\d+(?:[.,]\d{1,2})?)/);
+      if (digitMatch) {
+        return parseFloat(digitMatch[1].replace(",", "."));
+      }
+
+      // 2) Traduce números en letras en español
+      const units = {
+        cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+        seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+        trece: 13, catorce: 14, quince: 15, dieciseis: 16, dieciséis: 16,
+        diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
+        veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintidós: 22,
+        veintitres: 23, veintitrés: 23, veinticuatro: 24, veinticinco: 25,
+        veintiseis: 26, veintiséis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29
+      };
+      const tens = {
+        treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+        setenta: 70, ochenta: 80, noventa: 90
+      };
+      const hundreds = {
+        cien: 100, ciento: 100, doscientos: 200, doscientas: 200,
+        trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400,
+        quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600,
+        setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800,
+        novecientos: 900, novecientas: 900
+      };
+
+      const cleaned = lower
+        .replace(/[.,;]/g, " ")
+        .replace(/\beuros?\b/g, " ")
+        .replace(/\bcon\b/g, " ")
+        .replace(/\by\b/g, " ");
+
+      const tokens = cleaned.split(/\s+/).filter(Boolean);
+      let total = 0;
+      let current = 0;
+      let foundNumber = false;
+
+      for (const tok of tokens) {
+        if (tok === "mil") {
+          foundNumber = true;
+          current = current === 0 ? 1000 : current * 1000;
+          total += current;
+          current = 0;
+        } else if (hundreds[tok] !== undefined) {
+          foundNumber = true;
+          current += hundreds[tok];
+        } else if (tens[tok] !== undefined) {
+          foundNumber = true;
+          current += tens[tok];
+        } else if (units[tok] !== undefined) {
+          foundNumber = true;
+          current += units[tok];
+        } else if (tok === "media" && foundNumber) {
+          current += 0.5;
+        }
+      }
+
+      const result = total + current;
+      return foundNumber && result > 0 ? result : null;
+    }
+
+    function parseVoiceTranscript(text) {
+      const lower = text.toLowerCase();
+
+      if (lower.includes("ingreso") || lower.includes("nómina") || lower.includes("nomina") || lower.includes("cobro")) {
+        document.getElementById("txType").value = "income";
+      } else {
+        document.getElementById("txType").value = "expense";
+      }
+
+      const amount = extractSpanishAmount(lower);
+      if (amount !== null) {
+        document.getElementById("txAmount").value = String(amount);
+      }
+
+      let detectedCat = "Compra";
+      if (
+        lower.includes("fijo") ||
+        lower.includes("alquiler") ||
+        lower.includes("luz") ||
+        lower.includes("agua") ||
+        lower.includes("nómina") ||
+        lower.includes("nomina") ||
+        lower.includes("gasolina") ||
+        lower.includes("gasolinera") ||
+        lower.includes("combustible") ||
+        lower.includes("diésel") ||
+        lower.includes("diesel") ||
+        lower.includes("peluquería") ||
+        lower.includes("peluqueria") ||
+        lower.includes("peluquero") ||
+        lower.includes("gimnasio") ||
+        lower.includes("gym")
+      ) {
+        detectedCat = "Gastos fijos";
+      } else if (lower.includes("capricho")) {
+        detectedCat = "Caprichos";
+      } else if (lower.includes("ocio") || lower.includes("cine") || lower.includes("concierto") || lower.includes("copas")) {
+        detectedCat = "Ocio";
+      } else if (lower.includes("extraordinario") || lower.includes("avería") || lower.includes("averia") || lower.includes("médico") || lower.includes("medico") || lower.includes("dentista")) {
+        detectedCat = "Gastos extraordinarios";
+      } else if (lower.includes("inversión") || lower.includes("inversion") || lower.includes("inversiones") || lower.includes("fondo") || lower.includes("acciones")) {
+        detectedCat = "Inversiones";
+      }
+
+      document.getElementById("txCategory").value = detectedCat;
+      document.getElementById("txDesc").value = transcriptClean(text);
+    }
+
+    function transcriptClean(text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
+    renderAll();
+  </script>
+</body>
+</html>
