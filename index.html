@@ -738,13 +738,12 @@
     }
 
     function extractSpanishAmount(lower) {
-      // 1) Prioriza números en dígitos (ej. 45,50 o 10 €)
-      const digitMatch = lower.match(/(\d+(?:[.,]\d{1,2})?)/);
-      if (digitMatch) {
-        return parseFloat(digitMatch[1].replace(",", "."));
-      }
+    const normalized = lower
+        .replace(/euros?|€|eur/g, " ")
+        .replace(/\bcéntimos?\b|\bcentimos?\b|\bctms?\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
 
-      // 2) Traduce números en letras en español
       const units = {
         cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
         seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
@@ -766,39 +765,76 @@
         novecientos: 900, novecientas: 900
       };
 
-      const cleaned = lower
-        .replace(/[.,;]/g, " ")
-        .replace(/\beuros?\b/g, " ")
-        .replace(/\bcon\b/g, " ")
-        .replace(/\by\b/g, " ");
+      const parseWordsPart = (part) => {
+        const tokens = part.replace(/[.,;y]/g, " ").split(/\s+/).filter(Boolean);
+        let total = 0;
+        let current = 0;
+        let found = false;
+        for (const tok of tokens) {
+          if (tok === "mil") {
+            found = true;
+            current = current === 0 ? 1000 : current * 1000;
+            total += current;
+            current = 0;
+          } else if (hundreds[tok] !== undefined) {
+            found = true;
+            current += hundreds[tok];
+          } else if (tens[tok] !== undefined) {
+            found = true;
+            current += tens[tok];
+          } else if (units[tok] !== undefined) {
+            found = true;
+            current += units[tok];
+          }
+        }
+        return found ? total + current : null;
+      };
 
-      const tokens = cleaned.split(/\s+/).filter(Boolean);
-      let total = 0;
-      let current = 0;
-      let foundNumber = false;
+      // 1) "X y medio/media" (dígitos o letras)
+      const medioDigit = normalized.match(/(\d+(?:[.,]\d+)?)\s+y\s+(?:medio|media)\b/);
+      if (medioDigit) {
+        return parseFloat(medioDigit[1].replace(",", ".")) + 0.5;
+      }
+      if (/\by\s+(?:media|medio)\b/.test(normalized)) {
+        const base = parseWordsPart(normalized.split(/\by\s+(?:media|medio)\b/)[0]);
+        if (base !== null) return base + 0.5;
+      }
 
-      for (const tok of tokens) {
-        if (tok === "mil") {
-          foundNumber = true;
-          current = current === 0 ? 1000 : current * 1000;
-          total += current;
-          current = 0;
-        } else if (hundreds[tok] !== undefined) {
-          foundNumber = true;
-          current += hundreds[tok];
-        } else if (tens[tok] !== undefined) {
-          foundNumber = true;
-          current += tens[tok];
-        } else if (units[tok] !== undefined) {
-          foundNumber = true;
-          current += units[tok];
-        } else if (tok === "media" && foundNumber) {
-          current += 0.5;
+      // 2) "X con/coma/punto Y" (dígitos)
+      const spokenDec = normalized.match(/(\d+)\s+(?:con|coma|punto)\s+(\d{1,2})\b/);
+      if (spokenDec) {
+        return parseFloat(`${spokenDec[1]}.${spokenDec[2].padEnd(2, "0")}`);
+      }
+
+      // 3) "X con/coma/punto Y" (letras o mixto)
+      if (/\b(?:con|coma|punto)\b/.test(normalized)) {
+        const [left, right] = normalized.split(/\b(?:con|coma|punto)\b/);
+        const leftDigit = left.trim().match(/(\d+)$/);
+        const intVal = leftDigit ? parseInt(leftDigit[1], 10) : parseWordsPart(left);
+        if (intVal !== null) {
+          const rightTrim = (right || "").trim();
+          const rightDigit = rightTrim.match(/^(\d{1,2})\b/);
+          const decVal = rightDigit ? parseInt(rightDigit[1], 10) : parseWordsPart(rightTrim);
+          if (decVal !== null && decVal < 100) {
+            return parseFloat(`${intVal}.${String(decVal).padStart(2, "0")}`);
+          }
+          return intVal;
         }
       }
 
-      const result = total + current;
-      return foundNumber && result > 0 ? result : null;
+      // 4) Números en letras solos
+      const wordsOnly = parseWordsPart(normalized);
+      if (wordsOnly !== null && wordsOnly > 0) return wordsOnly;
+
+      // 5) Fallback numérico en dígitos ("12,50", "12.50", "1.250,50" o entero)
+      const numericMatch = normalized.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,](\d{1,2}))?/);
+      if (numericMatch) {
+        const intPart = numericMatch[1].replace(/\./g, "");
+        const decPart = numericMatch[2] ? numericMatch[2].padEnd(2, "0") : "00";
+        return parseFloat(`${intPart}.${decPart}`);
+      }
+
+      return null;
     }
 
     function parseVoiceTranscript(text) {
